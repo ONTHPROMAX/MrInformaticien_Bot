@@ -2,6 +2,21 @@ import os
 import asyncio
 import random
 from dotenv import load_dotenv
+import threading
+from flask import Flask
+
+# Mini serveur web pour Render gratuit
+app = Flask(__name__)
+
+@app.route('/')
+def home():
+    return "Bot en ligne !"
+
+def run_web():
+    port = int(os.environ.get("PORT", 10000))
+    app.run(host="0.0.0.0", port=port)
+
+threading.Thread(target=run_web, daemon=True).start()
 
 from telegram._inline.inlinekeyboardbutton import InlineKeyboardButton
 from telegram._inline.inlinekeyboardmarkup import InlineKeyboardMarkup
