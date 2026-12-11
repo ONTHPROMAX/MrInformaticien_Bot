@@ -443,7 +443,7 @@ async def apprendre(update: Update, context: ContextTypes.DEFAULT_TYPE):
     kb = [[InlineKeyboardButton(m["nom"], callback_data=f"mod_{k}")] for k,m in PROGRAMME.items()]
     kb.append([InlineKeyboardButton("📞 Contacter Othniel Nathan 😎", callback_data="contacter")])
     await update.message.reply_text("📚 Choisis un module pour commencer :", reply_markup=InlineKeyboardMarkup(kb))
-    
+
 async def choisir_module(update: Update, context: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query; await q.answer()
     mod_key = q.data.replace("mod_", "")
@@ -538,10 +538,12 @@ async def reponse(update: Update, context: ContextTypes.DEFAULT_TYPE):
         question, options, bonne = mod["quiz"][idx]
         if choix == bonne:
             u["points"] += 5
-            msg = f"✅ *BRAVO ! +5 points !* Total : {user['points']}\n\n"
+            sauver_users()
+            msg = f"✅ *BRAVO ! +5 points !* Total : {u['points']}\n\n"
         else:
             u["points"] = max(0, u["points"] - 15)
-            msg = f"❌ *Oups... -15 points.* Bonne réponse : *{options[bonne]}*\nTotal : {user['points']}\n\n"
+            sauver_users()
+            msg = f"❌ *Oups... -15 points.* Bonne réponse : *{options[bonne]}*\nTotal : {u['points']}\n\n"
         # Leçon suivante ou examen ?
         if idx < 14:
             kb = [[InlineKeyboardButton(f"➡️ Leçon {idx+2}/15", callback_data=f"leçon_{mod_key}_{idx+1}")]]
@@ -563,9 +565,10 @@ async def reponse(update: Update, context: ContextTypes.DEFAULT_TYPE):
             pourcent = score * 10
             if score >= 7:
                 u["points"] += 10
+                sauver_users()
                 if mod_key not in u["finis"]:
                     u["finis"].append(mod_key)
-                await q.edit_message_text(f"🎉 *EXAMEN RÉUSSI !*\n\n📝 Ton score : {score}/10 = {pourcent}%\n✅ Tu as dépassé les 70% !\n\n🎓 Bonus cours fini : +10 points\n🏆 Total : {user['points']} points\n📚 Modules finis : {len(user['finis'])} / 6\n\nTu as validé *{mod['nom']}* ! Tu es un champion !\n\nTape /apprendre pour un autre parcours !", parse_mode="Markdown")
+                await q.edit_message_text(f"🎉 *EXAMEN RÉUSSI !*\n\n📝 Ton score : {score}/10 = {pourcent}%\n✅ Tu as dépassé les 70% !\n\n🎓 Bonus cours fini : +10 points\n🏆 Total : {u['points']} points\n📚 Modules finis : {len(u['finis'])} / 6\n\nTu as validé *{mod['nom']}* ! Tu es un champion !\n\nTape /apprendre pour un autre parcours !", parse_mode="Markdown")
             else:
                 await q.edit_message_text(f"❌ *EXAMEN ÉCHOUÉ...*\n\n📝 Ton score : {score}/10 = {pourcent}%\nIl fallait 7/10 (70%) pour réussir.\n\nCe n'est pas grave ! C'est en se trompant qu'on apprend.\n\n👉 Tape /apprendre, choisis à nouveau ce parcours, revois les leçons que tu as ratées, et repasse l'examen. Tu vas réussir ! 💪", parse_mode="Markdown")
 
@@ -583,7 +586,39 @@ async def score(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(f"🏆 *TON SCORE : {user['points']} points*\n\n✅ Quiz = +5 | ❌ Mauvaise = -15 | 🎓 Cours validé = +10", parse_mode="Markdown")
 
 async def astuce(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text(random.choice(["💡 *ASTUCE PRO*\n\nCopie l'erreur en rouge sur Google. C'est ce que font tous les pros.", "💡 *ASTUCE PRO*\n\nRegarde 2 min de tuto, pause, code. Ne regarde jamais 1h sans coder.", "💡 *ASTUCE PRO*\n\nCtrl+S toutes les 2 min + GitHub. Si ton PC tombe, ton travail est sauvé."]), parse_mode="Markdown")
+    astuces = [
+        "💡 *ASTUCE PRO*\n\nCopie l'erreur en rouge sur Google. C'est ce que font tous les pros.",
+        "💡 *ASTUCE PRO*\n\nRegarde 2 min de tuto, pause, code. Ne regarde jamais 1h sans coder.",
+        "💡 *ASTUCE PRO*\n\nCtrl+S toutes les 2 min + GitHub. Si ton PC tombe, ton travail est sauvé.",
+        "💡 *ASTUCE PRO*\n\nSi tu es bloqué plus de 15 min, demande à quelqu'un. Rester bloqué 2h, c'est perdre du temps.",
+        "💡 *ASTUCE PRO*\n\nNomme bien tes variables. `age` c'est mieux que `a`. Dans 1 mois, tu comprendras encore ton code.",
+        "💡 *ASTUCE PRO*\n\nFais d'abord marcher ton code, après tu le rends beau. Un code beau qui ne marche pas, ça ne sert à rien.",
+        "💡 *ASTUCE PRO*\n\nTeste ton code après chaque petite modification. Pas à la fin, quand tout est cassé.",
+        "💡 *ASTUCE PRO*\n\nApprends à lire l'erreur en rouge. La dernière ligne te dit presque toujours où est le problème.",
+        "💡 *ASTUCE PRO*\n\nNe copie-colle pas du code que tu ne comprends pas. Si tu ne peux pas l'expliquer, tu ne peux pas le réparer.",
+        "💡 *ASTUCE PRO*\n\n30 min de code chaque jour > 5h une fois par semaine. C'est la régularité qui te rend fort.",
+        "💡 *ASTUCE PRO*\n\nQuand ça ne marche pas, mets un `print()` pour voir ce que ton code fait vraiment. Ne devine pas.",
+        "💡 *ASTUCE PRO*\n\nFerme les autres onglets. Un seul tuto, un seul projet à la fois. Sinon tu n'avances pas.",
+        "💡 *ASTUCE PRO*\n\nÉcris ton code comme si quelqu'un d'autre allait le lire demain. Ce quelqu'un, c'est toi dans 1 mois.",
+        "💡 *ASTUCE PRO*\n\nUn bon mot de passe = long, pas compliqué. Une phrase que toi seul connais, c'est le mieux.",
+        "💡 *ASTUCE PRO*\n\nNe clique jamais sur un lien bizarre, même si c'est un ami qui l'envoie. Son compte peut être piraté.",
+        "💡 *ASTUCE PRO*\n\nFais toujours une sauvegarde avant de supprimer quelque chose. `rm` et `Supprimer définitivement`, ça ne pardonne pas.",
+        "💡 *ASTUCE PRO*\n\nPour apprendre HTML, refais le site de ton école ou de ton magasin préféré. Copier un vrai site, c'est le meilleur exercice.",
+        "💡 *ASTUCE PRO*\n\nEn Python, l'indentation c'est la loi. Un espace en trop, et tout ton code plante. Vérifie toujours les espaces.",
+        "💡 *ASTUCE PRO*\n\nSi ton site est moche, ce n'est pas grave. D'abord il doit marcher sur téléphone, après tu mets les couleurs.",
+        "💡 *ASTUCE PRO*\n\nUtilise `Ctrl + Z` sans peur. C'est ton bouton magique pour revenir en arrière quand tu casses tout.",
+        "💡 *ASTUCE PRO*\n\nNe compare pas ton jour 1 au jour 1000 d'un autre. Compare-toi à toi d'hier.",
+        "💡 *ASTUCE PRO*\n\nQuand tu finis un projet, montre-le à quelqu'un. Un projet que personne ne voit, c'est un projet qui ne sert à rien.",
+        "💡 *ASTUCE PRO*\n\nApprends les raccourcis : Ctrl+C, Ctrl+V, Ctrl+Z, Ctrl+S. Tu vas gagner des heures.",
+        "💡 *ASTUCE PRO*\n\nSi Internet est lent, ne supprime pas ton code. Attends, enregistre, et réessaie. 90% des bugs, c'est la connexion.",
+        "💡 *ASTUCE PRO*\n\nPour retenir, explique la leçon à voix haute comme si tu enseignais à un ami. Si tu bloques, c'est que tu n'as pas compris.",
+        "💡 *ASTUCE PRO*\n\nUn projet fini et moche > un projet parfait jamais fini. Termine d'abord, améliore après.",
+        "💡 *ASTUCE PRO*\n\nDésactive le Wi-Fi quand tu veux te concentrer. Ton téléphone est le plus grand voleur de temps.",
+        "💡 *ASTUCE PRO*\n\nEn SQL, teste toujours ton `SELECT` avant ton `DELETE`. Un `DELETE` sans `WHERE`, et tu effaces toute ta table.",
+        "💡 *ASTUCE PRO*\n\nLe meilleur moment pour coder, c'est quand tu es calme, pas fatigué. 30 min reposé > 2h fatigué.",
+        "💡 *ASTUCE PRO*\n\nGarde tes idées dans un carnet. Chaque problème autour de toi = une idée de projet.",
+    ]
+    await update.message.reply_text(random.choice(astuces), parse_mode="Markdown")
 
 async def aide(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(LISTE_COMMANDES, parse_mode="Markdown")
@@ -617,8 +652,8 @@ if __name__ == "__main__":
     app.add_handler(CallbackQueryHandler(compris_suite, pattern="^compris_"))
     app.add_handler(CallbackQueryHandler(relire_encore, pattern="^relire_"))
     app.add_handler(CallbackQueryHandler(lancer_quiz, pattern="^quiz_"))
-    app.add_handler(CallbackQueryHandler(lancer_examen, pattern="^examen_[a-z]"))
     app.add_handler(CallbackQueryHandler(examen_question, pattern="^examen_q_"))
+    app.add_handler(CallbackQueryHandler(lancer_examen, pattern="^examen_(initiation|web|prog_db|cyber|astuces|conseils)"))
     app.add_handler(CallbackQueryHandler(reponse, pattern="^rep_"))
     app.add_handler(CallbackQueryHandler(retour_menu, pattern="^retour_menu"))
     app.add_handler(CommandHandler("contact", contacter))
